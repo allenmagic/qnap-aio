@@ -9,6 +9,10 @@
     dataDir = "/srv/data/application/syncthing";
     configDir = "/srv/data/application/syncthing/.config";
 
+    # 保留 Web UI 添加的设备/文件夹（默认 true 会在每次启动时删除）
+    overrideDevices = false;
+    overrideFolders = false;
+
     # 开放默认端口
     openDefaultPorts = true;
 
