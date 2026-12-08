@@ -10,9 +10,14 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    yunshu-router = {
+      url = "git+https://github.com/allenmagic/yunshu-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     router-container = {
       url = "git+https://github.com/allenmagic/router-container";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.yunshu-nix.follows = "yunshu-router";
     };
   };
 

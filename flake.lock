@@ -125,7 +125,8 @@
         "qnap-kernel": "qnap-kernel",
         "qnap8528": "qnap8528_2",
         "router-container": "router-container",
-        "sops-nix": "sops-nix"
+        "sops-nix": "sops-nix",
+        "yunshu-router": "yunshu-router"
       }
     },
     "router-container": {
@@ -133,7 +134,9 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "yunshu-nix": "yunshu-nix"
+        "yunshu-nix": [
+          "yunshu-router"
+        ]
       },
       "locked": {
         "lastModified": 1789740574,
@@ -169,19 +172,18 @@
         "type": "github"
       }
     },
-    "yunshu-nix": {
+    "yunshu-router": {
       "inputs": {
         "nixpkgs": [
-          "router-container",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1789716711,
-        "narHash": "sha256-ISrUjdakGuk2v56NGkmrWjmVrUZDKbR/QPgpOooD11w=",
+        "lastModified": 1790245439,
+        "narHash": "sha256-13Vj/Z6YmNOcMhRsGvk1dAeO1tyLdgyhCtACOLDPCVU=",
         "ref": "refs/heads/main",
-        "rev": "337ad79bb7013a2ebd6470e7eaee549ddb5bf953",
-        "revCount": 30,
+        "rev": "e85a4ac7bb8483956484a79e2ee05ab74e04f76e",
+        "revCount": 33,
         "type": "git",
         "url": "https://github.com/allenmagic/yunshu-nix"
       },
