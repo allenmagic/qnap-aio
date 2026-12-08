@@ -35,6 +35,7 @@ in
     ./feishin.nix
     ./beszel.nix
     ./glance.nix
+    ./yunshu-proxy.nix
     ./backup.nix
     ./downloads.nix
     # 网盘聚合（百度/阿里/夸克/GDrive）：Web UI + WebDAV
