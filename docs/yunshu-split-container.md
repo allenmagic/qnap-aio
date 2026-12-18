@@ -192,6 +192,48 @@ containers.yunshu-proxy = {
 不加 macvlan 完全能跑，加与不加都不影响 §4 的三条 main-router 规则——
 **"main-router 做 DNS 分流 + 路由 + SNAT"的结论与 macvlan 无关**。
 
+### 5.2 网关模式下实际是三条腿（别理解成"数据面全绕开"）
+
+客户端 DNS 指向 `.1`、fake-IP 分流场景下，一次请求要走三条腿：
+
+| 腿 | 路径 | 过不过 main-router | macvlan 前后 |
+|---|---|---|---|
+| ① 入站 fake-IP | client → `.1`（hairpin **SNAT** src→`.1`）→ `.10` → tun0 | **必过** | 不变 |
+| ② 加密出口 | `.10` → tun0 加密 → 上游 YunShu 服务器 | 加 macvlan **前**过（default via `.1`）；**后**直出 `wan` | **只有这一段解耦** |
+| ③ 解密回包 | `.10`（dst=`.1`）→ `.1`（conntrack **反 SNAT**）→ client | **必过** | 不变 |
+
+准确说法是：**加 macvlan 后，只有②（加密出口）直接 `.10 → wan`；
+① 和 ③ 仍然走 main-router**——main-router 是客户端的网关，client 侧的
+流量绕不开它。
+
+`yunshu-proxy.nix` 当前**没有** macvlan，默认路由是
+`defaultGateway = .1`，所以现在加密包也是 `.10 → eth0 → .1 → wan`。
+要变成"直出"，照抄 `tailscale.nix`：
+
+```nix
+containers.yunshu-proxy = {
+  macvlans = [ "wan:wan" ];
+  config = {
+    networking.interfaces.wan.useDHCP = true;
+    # 删掉 networking.defaultGateway —— 默认路由由 wan 的 DHCP 提供
+  };
+};
+```
+
+**"解耦"解在哪**：
+
+- **不是**：client 流量绕开 main-router（网关模式下绕不开，①③ 都在上面）；
+- **是**：main-router 维护/重启时，YunShu 的**加密出口 + 控制面
+  （登录/心跳）保持存活**，不用重登；tailnet/WG 的远程入站也仍然可达。
+
+**§4.3 的 hairpin SNAT 规则仍然要写**：它是给①入站腿的（client → `.1`
+→ `.10` 时把 src 改成 `.1`，强制 ③ 回包对称返回），跟②走哪条路**无关**。
+加不加 macvlan 都得写。
+
+> 若走的是 `yunshu-proxy` 的 **3proxy 模式**（R3S 连 `.10:7890`），
+> client→`.10` 本来就是同网段 L2 直连、不过 main-router——那个模式下
+> main-router 根本不在数据面里，上面的"三条腿"不适用。
+
 ## 6. 配置落点
 
 不动 `yunshu-nix` 的容器/模式部分（CLAUDE.md 的纪律）。`router-container`
