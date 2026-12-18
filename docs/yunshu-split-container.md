@@ -164,6 +164,34 @@ PMTUD 黑洞。两个修法二选一：
 > 控制台不会多设备。若将来想把「NAS 网关出口」与「R3S 代理出口」的
 > 带宽/租约隔离，再拆成两个 yunshu 容器（第二个要重新 SSO 登录一次）。
 
+### 5.1 可选优化：给容器补一个 WAN 出口（macvlan）
+
+`.10` 的 LAN 身份**不变**——它仍是 main-router 的 LAN 机器（fake-IP 路由
+`via 192.168.10.10 dev lan`、hairpin SNAT、`.10:53` 查询全部照旧）。这里
+只是再给容器**加一个网口**，让隧道加密包直出上游：
+
+```nix
+containers.yunshu-proxy = {
+  # ... 现有配置 ...
+  macvlans = [ "wan:wan" ];   # 额外的 WAN 口（LAN 侧仍是 hostBridge br-lan）
+};
+```
+
+| 接口 | 来源 | 用途 |
+|---|---|---|
+| `eth0` | nspawn veth → `br-lan` | 内网可达；fake-IP 入站走这条 |
+| `wan` | macvlan on 物理口 `wan` | 隧道加密包直出，**不经 main-router 转发** |
+
+**这是可用性优化，不是性能优化**（`tailscale.nix` 头注释是同一个理由）：
+
+- 网关挂掉时隧道仍存活，从外面还能进内网修机器；
+- 数据面省下的只是"加密包出口那一段"的 veth 穿越（µs 级，被 tun 用户态
+  读写 + 加解密淹没）；
+- 代价：多一个固定 MAC（`02:00:00:02:00:XX` 那套）和上游一个 DHCP 租约。
+
+不加 macvlan 完全能跑，加与不加都不影响 §4 的三条 main-router 规则——
+**"main-router 做 DNS 分流 + 路由 + SNAT"的结论与 macvlan 无关**。
+
 ## 6. 配置落点
 
 不动 `yunshu-nix` 的容器/模式部分（CLAUDE.md 的纪律）。`router-container`

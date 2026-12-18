@@ -221,6 +221,34 @@ table ip sing-box-snat {
 | Cloudflare Mesh | 未启用 | QNAP 现在被临时禁用（`gateway/default.nix`），启用时并入 sing-box |
 | 状态持久化 | `-v /var/lib/yunshu`（host 网络） | nspawn `bindMounts`，源目录 `/srv/state/sing-box/...`（`/srv/state` 子卷，不进 NFS/Samba 导出） |
 
+### 5.1 可选：给容器补一个 WAN 出口（macvlan）
+
+`.3` 的 LAN 身份**不变**——它仍是 main-router 的 LAN 机器（广告 `192.168.10.0/24`
+子网路由、被 `.1` 当 LAN 主机）。macvlan 只是让**隧道加密包直出上游**，
+与现在 `tailscale.nix` 的 `macvlans = [ "wan:wan" ]` 同一个理由：
+
+```nix
+containers.sing-box = {
+  # ... 现有配置 ...
+  macvlans = [ "wan:wan" ];
+};
+```
+
+| 接口 | 来源 | 用途 |
+|---|---|---|
+| `lan` | nspawn veth → `br-lan` | 内网可达；tailnet/headscale/WG 入站走这条 |
+| `wan` | macvlan on 物理口 `wan` | 加密包直出，**不经 main-router 转发** |
+
+**这是可用性优化，不是性能优化**：
+
+- 网关挂掉时隧道仍存活（现在 `tailscale.nix` 头注释的理由）；
+- 数据面省下的只是"加密包出口那一段"的 veth 穿越（µs 级，被加解密淹没）；
+- 代价：多一个固定 MAC（`02:00:00:02:00:XX`）和上游一个 DHCP 租约；
+- **不影响** §4.3 的 SNAT 规则——入站/回程仍然过 main-router，
+  `100.64.0.0/10` 的 SNAT 照样要写。
+
+不加 macvlan 完全能跑；加与不加都不改变"4 容器 → 1 容器"的结论。
+
 ## 6. 拆掉的容器与释放的地址
 
 | 容器 | 现文件 | 现地址 | 处置 |
